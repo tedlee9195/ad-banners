@@ -8,6 +8,9 @@
  * 무작위 배너 3개 → 가격 안내(가운데)를 붙인다. 이미 광고가 있는 글(예전 고정 배너의
  * '토스쇼핑 쉐어링크' 문구, 서식으로 넣은 .toss-auto-ads)은 건너뛴다. 배너 목록을 못
  * 읽으면 아무것도 안 붙인다 — 대가성 문구만 덩그러니 남지 않게.
+ *
+ * 목록에 '페이지' 배너(쇼핑홈·특가·새벽배송·뷰티)가 있으면 글 제목에 맞는 것 1개를
+ * 맨 앞에 두고 나머지를 상품 배너로 채운다(2026-12-15).
  */
 (function () {
   var N = 3;
@@ -24,7 +27,20 @@
     return '<p style="margin:0 0 6px;text-align:center;"><a href="' + b.url + '" target="_blank" rel="noopener sponsored">'
       + '<img src="' + b.img + '" alt="토스쇼핑 특가 상품" style="width:100%;max-width:700px;border-radius:12px;"></a></p>'
       + '<p style="margin:0 0 22px;text-align:center;"><a href="' + b.url + '" target="_blank" rel="noopener sponsored" '
-      + 'style="font-size:15px;font-weight:700;color:#3182f6;">👉 최저가로 구매하기</a></p>';
+      + 'style="font-size:15px;font-weight:700;color:#3182f6;">👉 '
+      // 상품을 고르지 않는 지면 링크에 '최저가'라고 쓰면 과장 광고가 된다
+      + (b.img.indexOf('banner_page_') >= 0 ? '토스쇼핑에서 구경하기' : '최저가로 구매하기') + '</a></p>';
+  }
+
+  // 글 제목에 맞는 페이지 배너. 규칙은 ads.json 에 실려 온다(원본: page_banners.py).
+  function 페이지배너(d) {
+    var 것들 = d.페이지 || {};
+    var 지면 = 'SHOPPING_HOME';
+    var 규칙 = d.주제규칙 || [];
+    for (var i = 0; i < 규칙.length; i++) {
+      if (new RegExp(규칙[i][1]).test(document.title || '')) { 지면 = 규칙[i][0]; break; }
+    }
+    return 것들[지면] || 것들.SHOPPING_HOME || null;
   }
 
   function 시작() {
@@ -37,8 +53,10 @@
       .then(function (d) {
         var 오늘 = new Date().toISOString().slice(0, 10);
         var 목록 = (d.배너 || []).filter(function (b) { return !b.until || b.until >= 오늘; });
-        if (!목록.length) return;
-        var 고름 = 목록.slice().sort(function () { return Math.random() - 0.5; }).slice(0, N);
+        var 첫째 = 페이지배너(d);
+        var 고름 = 목록.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 첫째 ? N - 1 : N);
+        if (첫째) 고름.unshift(첫째);
+        if (!고름.length) return;
         var 상자 = document.createElement('div');
         상자.className = 'toss-auto-ads';
         상자.style.cssText = 'max-width:700px;margin:44px auto 12px;';
